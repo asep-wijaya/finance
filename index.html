@@ -81,7 +81,7 @@ input,select{font:inherit;color:inherit}
 .hero::before{content:"";position:absolute;right:-40px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 65%)}
 .hero::after{content:"";position:absolute;left:-30px;bottom:-70px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(20,220,200,.38),transparent 65%)}
 .hero>*{position:relative;z-index:1}
-.hero .lbl{font-size:18px;font-weight:600;color:#fff;opacity:1;text-shadow:0 1px 8px rgba(40,30,140,.35)}
+.hero .lbl{font-size:12.5px;font-weight:600;color:#fff;opacity:1;text-shadow:0 1px 8px rgba(40,30,140,.35)}
 .hero .big{font-size:33px;font-weight:800;margin:2px 0 12px;letter-spacing:-.03em}
 .hero .big.neg{color:#ffe1e3}
 .mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -136,6 +136,15 @@ input,select{font:inherit;color:inherit}
 .catlist{display:grid;gap:11px;margin-top:16px}
 .catrow .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:5px;gap:8px}
 .catrow .h b{font-weight:700}
+.catrow{display:block;width:100%;text-align:left;padding:7px 8px;margin:-7px -8px;border-radius:14px;transition:background .15s}
+.catrow:active,.legend div[data-cat]:active{background:var(--soft)}
+.catrow .h .r{display:flex;align-items:center;gap:6px}
+.chev{font-style:normal;font-weight:700;color:var(--ink3);font-size:16px;line-height:1}
+.legend div[data-cat]{cursor:pointer;border-radius:10px}
+.hint{font-size:12px;color:var(--ink3);margin:-4px 0 12px;font-weight:500}
+.cat-sum{font-size:13px;color:var(--ink2);margin:-4px 0 4px}
+.cat-sum b{color:var(--ink)}
+.cat-sum .upd{font-size:11.5px;color:var(--ink3)}
 .track{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .cap{min-height:20px;font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:8px}
@@ -367,6 +376,15 @@ input,select{font:inherit;color:inherit}
 </div>
 
 <!-- DETAIL TRANSAKSI -->
+<!-- RINCIAN KATEGORI -->
+<div class="sheet" id="sh-cat" role="dialog" aria-modal="true" aria-labelledby="cat-title">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="cat-title">Rincian</h2><button class="icon-btn" data-close aria-label="Tutup" id="x4"></button></div>
+  <div class="seg" id="cat-scope" style="width:100%;display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px"><button data-sc="all" class="on">Seluruh riwayat</button><button data-sc="per">Periode ini</button></div>
+  <div class="cat-sum" id="cat-sum"></div>
+  <div id="cat-body"></div>
+</div>
+
 <div class="sheet detail" id="sh-detail" role="dialog" aria-modal="true">
   <div class="grab"></div>
   <div class="sheet-head"><h2>Detail Transaksi</h2><button class="icon-btn" data-close aria-label="Tutup" id="x2"></button></div>
@@ -629,10 +647,10 @@ function renderHome(){
   /* --- per kategori --- */
   if(cats.length){
     const top=cats.slice(0,6),rest=cats.slice(6).reduce((a,c)=>a+c.v,0);
-    const items=top.map(c=>({n:c.n,v:c.v}));if(rest>0)items.push({n:'Lainnya (sisanya)',v:rest});
-    h+='<div class="card"><h3>Pengeluaran per kategori</h3><div class="donut-wrap">'+donut(items,sm.o)+'<div class="legend">'+
-      items.map((c,i)=>'<div><i style="background:'+COLORS[i]+'"></i><span>'+esc(c.n)+'</span><em>'+pct(c.v/sm.o*100)+'</em></div>').join('')+'</div></div>'+
-      '<div class="catlist">'+items.map((c,i)=>'<div class="catrow"><div class="h"><span>'+esc(c.n)+'</span><b class="num">'+rp(c.v)+'</b></div><div class="track"><i style="width:'+Math.max(2,c.v/items[0].v*100)+'%;background:'+COLORS[i]+'"></i></div></div>').join('')+'</div></div>';
+    const items=top.map(c=>({n:c.n,v:c.v}));if(rest>0)items.push({n:'Kategori lain',v:rest,rest:true});S.catTop=top.map(c=>c.n);
+    h+='<div class="card"><h3>Pengeluaran per kategori</h3><div class="hint">Ketuk kategori untuk melihat rincian per tanggal.</div><div class="donut-wrap">'+donut(items,sm.o)+'<div class="legend">'+
+      items.map((c,i)=>'<div role="button" tabindex="0" data-cat="'+esc(c.rest?'__rest__':c.n)+'"><i style="background:'+COLORS[i]+'"></i><span>'+esc(c.n)+'</span><em>'+pct(c.v/sm.o*100)+'</em></div>').join('')+'</div></div>'+
+      '<div class="catlist">'+items.map((c,i)=>'<button type="button" class="catrow" data-cat="'+esc(c.rest?'__rest__':c.n)+'"><div class="h"><span>'+esc(c.n)+'</span><span class="r"><b class="num">'+rp(c.v)+'</b><i class="chev">›</i></span></div><div class="track"><i style="width:'+Math.max(2,c.v/items[0].v*100)+'%;background:'+COLORS[i]+'"></i></div></button>').join('')+'</div></div>';
   }
 
   /* --- tren --- */
@@ -693,8 +711,62 @@ $('#c-to').addEventListener('change',e=>{S.cTo=e.target.value;renderHome()});
 $('#home-content').addEventListener('click',e=>{
   const tr=e.target.closest('[data-tr]');if(tr){S.trend=tr.dataset.tr;renderHome();return}
   const hit=e.target.closest('.hit');if(hit){$$('.hit.on').forEach(x=>x.classList.remove('on'));hit.classList.add('on');$('#cap').textContent=hit.dataset.tip;return}
+  const cr=e.target.closest('[data-cat]');if(cr){openCatDetail(cr.dataset.cat);return}
   if(e.target.closest('[data-act="add"]'))openForm('add');
 });
+$('#home-content').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;const cr=e.target.closest('[role="button"][data-cat]');if(cr){e.preventDefault();openCatDetail(cr.dataset.cat)}
+});
+
+/* ===== Rincian satu kategori: seluruh riwayat, dibaca ulang dari spreadsheet ===== */
+function openCatDetail(key){
+  S.catSheet={key,scope:'all',limit:60,loading:false,err:'',updated:null};
+  $('#cat-title').textContent=key==='__rest__'?'Kategori lain':key;
+  renderCatSheet();openSheet('#sh-cat');$('#sh-cat').scrollTop=0;
+  refreshCatSheet();
+}
+async function refreshCatSheet(){
+  const st=S.catSheet;if(!st)return;st.loading=true;st.err='';renderCatSheet();
+  try{
+    const j=await api('list');
+    S.tx=normalize(j.transaksi);S.loaded=true;saveCache();st.updated=new Date();
+    if(S.view==='home')renderHome();
+  }catch(err){
+    if(err.code==='PIN_SALAH'||err.code==='TERKUNCI'){closeAllSheets();LS.del('cf_pin');showLock(err.message);return}
+    st.err=err.message;
+  }finally{st.loading=false;if(S.catSheet===st)renderCatSheet()}
+}
+function renderCatSheet(){
+  const st=S.catSheet;if(!st)return;
+  const R=getRange(),isRest=st.key==='__rest__',top=S.catTop||[];
+  $('#cat-scope').hidden=S.period==='semua';
+  $$('#cat-scope button').forEach(b=>{b.classList.toggle('on',b.dataset.sc===st.scope);if(b.dataset.sc==='per')b.textContent=R.label});
+  let items=S.tx.filter(t=>t.jenis==='keluar'&&(isRest?!top.includes(t.cat):t.cat===st.key));
+  if(st.scope==='per'&&S.period!=='semua')items=items.filter(t=>inRange(t,R.start,R.end));
+  items.sort((a,b)=>a.tanggal<b.tanggal?1:a.tanggal>b.tanggal?-1:rowOf(b)-rowOf(a));
+  const total=items.length;items=items.slice(0,st.limit);
+  let status;
+  if(st.loading)status='Memperbarui dari spreadsheet…';
+  else if(st.err)status='<span style="color:var(--rose)">Gagal memperbarui ('+esc(st.err)+'). Menampilkan data terakhir yang tersimpan di HP.</span>';
+  else if(st.updated)status='Dari spreadsheet · diperbarui '+pad(st.updated.getHours())+':'+pad(st.updated.getMinutes());
+  else status='';
+  $('#cat-sum').innerHTML='<b>'+total+' transaksi pengeluaran</b>'+(st.scope==='all'||S.period==='semua'?' · seluruh riwayat':' · '+esc(R.label))+'<br><span class="upd">'+status+'</span>';
+  let h='';
+  if(!total&&!st.loading)h='<div class="empty" style="padding:24px 8px"><p>Belum ada transaksi di kategori ini.</p></div>';
+  if(!total&&st.loading)h='<div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div>';
+  const groups=[];items.forEach(t=>{const g=groups[groups.length-1];if(g&&g.d===t.tanggal)g.items.push(t);else groups.push({d:t.tanggal,items:[t]})});
+  h+=groups.map(g=>{
+    const d=g.items.reduce((a,x)=>a+x.nominal,0);
+    return '<div class="hgroup"><div class="gh"><span>'+esc(tglPanjang(g.d))+'</span><span class="num">'+rp(d)+'</span></div>'+
+      g.items.map(t=>'<button class="item" data-id="'+esc(t.id)+'"><div class="dot keluar">'+ICON.up+'</div><div class="mid"><div class="t'+(t.ket?'':' none')+'">'+(t.ket?esc(t.ket):'(tanpa keterangan)')+'</div>'+(isRest?'<div class="c">'+esc(t.cat)+'</div>':'')+'</div><div class="a num keluar">−'+fmtNum(t.nominal)+'</div></button>').join('')+'</div>';
+  }).join('');
+  if(total>st.limit)h+='<button class="more" id="cat-more">Muat lebih banyak ('+(total-st.limit)+' lagi)</button>';
+  $('#cat-body').innerHTML=h;
+}
+$('#cat-scope').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S.catSheet)return;S.catSheet.scope=b.dataset.sc;S.catSheet.limit=60;renderCatSheet()});
+$('#cat-body').addEventListener('click',e=>{
+  if(e.target.closest('#cat-more')){S.catSheet.limit+=60;renderCatSheet();return}
+  const it=e.target.closest('.item');if(!it)return;closeSheet('#sh-cat');openDetail(it.dataset.id)});
 
 /* ================= RIWAYAT ================= */
 function buildCatSelect(){
@@ -870,7 +942,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classL
 /* ================= START ================= */
 function init(){
   $('#btn-refresh').innerHTML=ICON.refresh;$('#btn-menu').innerHTML=ICON.menu;
-  ['#x1','#x2','#x3'].forEach(s=>$(s).innerHTML=ICON.close);
+  ['#x1','#x2','#x3','#x4'].forEach(s=>$(s).innerHTML=ICON.close);
   $('#d-edit').innerHTML=ICON.edit+' Ubah';$('#d-del').innerHTML=ICON.trash+' Hapus';
   $('#dlg-ico').innerHTML=ICON.trash;
   $('#m-refresh').innerHTML=ICON.refresh+'<span>Muat ulang data</span>';
